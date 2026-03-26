@@ -9,10 +9,17 @@ $db_user = getenv('DB_USER');
 $password_file_path = getenv('PASSWORD_FILE_PATH');
 
 // Read the password from the file
-$db_pass = trim(file_get_contents($password_file_path));
-
+$db_pass = "";
+// echo $db_host;
+// echo $db_name;
+// echo $db_user;
+// echo $db_pass;
 // Create a new PDO instance
-$db_handle = new PDO("mysql:host=$db_host;dbname=$db_name", $db_user, $db_pass);
+try {
+  $db_handle = new PDO("mysql:host=$db_host;port=3306;dbname=$db_name", $db_user, $db_pass);
+  // set the PDO error mode to exception
+  $db_handle->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  echo "Connected successfully";
 
 // Create the "messages" table if it doesn't exist
 $db_handle->exec("
@@ -21,7 +28,8 @@ $db_handle->exec("
      message VARCHAR(255) NOT NULL
  )
 ");
-
+echo "\nCreated Table Messages";
+// Create message
 $stmt = $db_handle->query("SELECT COUNT(*) as count FROM messages");
 $row = $stmt->fetch(PDO::FETCH_ASSOC);
 $count = $row['count'];
@@ -32,15 +40,19 @@ $db_handle->exec("
   SELECT 1 FROM messages WHERE message = CONCAT('message-', '$count')
  )
 ");
-
+echo "\ninserted Messages";
 // Retrieve all records from the "messages" table
 $stmt = $db_handle->query("SELECT * FROM messages");
 
 // Print all records
+echo "Printing all Records";
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
  echo $row['id'] . " " . $row['message'] . "<br>";
 }
 
 // Close the database connection
 $db_handle = null;
+} catch(PDOException $e) {
+  echo "Connection failed: " . $e->getMessage();
+}
 ?>
